@@ -72,6 +72,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand">Contacta <small>Experiências CLT</small></div>
   <button class="nav on" data-v="painel"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel<span class="bdg" id="bdg" hidden></span></button>
   <button class="nav" data-v="colab"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-1-5-4-6"/></svg>Colaboradores</button>
+  <button class="nav" data-v="vagas"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M12 11v5M9.500 13.500h5"/></svg>Possíveis vagas<span class="bdg" id="bdg-v" hidden></span></button>
   <button class="nav tm" id="tema" type="button" aria-label="Alternar tema claro e escuro"><svg viewBox="0 0 24 24"><path d="M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z"/></svg><span id="tema-t">Tema escuro</span></button>
   <div class="foot" id="sync" role="status">Conectando…</div>
 </aside>
@@ -142,6 +143,16 @@ td{padding:10px;border-bottom:1px solid var(--line)}tbody tr.cl{cursor:pointer}t
 <div class="card scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Início</th><th>Fim da 1ª</th><th>Fim da 2ª</th><th>Fase</th><th>Vence em</th><th>Possível vaga</th></tr></thead><tbody id="tb-c"></tbody></table></div>
 </section>
 
+<section id="v-vagas" hidden>
+<style>
+.vk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}.vk .on{border-color:var(--vio);box-shadow:0 0 0 1px var(--vio)}
+@media(max-width:560px){.vk{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="top"><div><h1>Possíveis vagas</h1><p>Quem é salvo no painel com possível desligamento entra aqui como vaga que pode abrir.</p></div>
+  <div class="filters"><label class="f">Loja<select id="g-loja"></select></label></div></div>
+<div class="vk" id="vk"></div>
+<div class="card"><h3 id="g-t"></h3><p class="sub" id="g-s"></p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Função</th><th>Situação</th><th>Justificativa</th><th>Vaga prevista</th><th>Ação</th></tr></thead><tbody id="tb-g"></tbody></table></div></div>
+</section>
 </main>
 </div>
 
@@ -182,11 +193,12 @@ function calc(c){
   const alvo=encerra?ultimo:e===1?fim1:fim2,dias=ativo?dif(alvo,t):null;
   const ea=fase==='Prazo vencido'?2:e,pdSim=(ativo||fase==='Prazo vencido')&&!c['dec'+ea]&&c['pd'+ea]==='Sim';
   const vaga=c.vaga==='aberta'?['Vaga já aberta','t']:c.vaga==='nao'?['Sem reposição','z']:encerra?['Abrir vaga','r']:fase==='Efetivado'?['Sem vaga','g']:pdSim?['Possível desligamento','o']:['Sem previsão','z'];
-  const poss=vaga[0]==='Abrir vaga'||vaga[0]==='Possível desligamento',prev=poss?add(ultimo,1):null;
+  const poss=vaga[0]==='Abrir vaga'||vaga[0]==='Possível desligamento',prev=poss||(c.vaga==='aberta'&&(encerra||pdSim))?add(ultimo,1):null;
   const dec=e===1?c.dec1:c.dec2,venc=fase==='Prazo vencido',alerta=venc||ativo&&!encerra&&!dec&&dias<=AVISO;
   const just=c['just'+(encerra?(c.dec1==='Encerrar'?1:2):ea)]||'';
-  const motivo=!encerra?'Possível desligamento':c.saida?'Saída antecipada':c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
-  return{...c,fim1,ini2,fim2,fase,ativo,e,encerra,alvo,dias,vaga0:c.vaga||'',vaga,poss,prev,just,ea,venc,alerta,motivo,dia:Math.max(0,Math.min(60,dif(t,c.inicio)+1))}}
+  const tipo=c.vaga==='nao'?'':c.vaga==='aberta'?'aberta':encerra?'abrir':pdSim?'pode':'';
+  const motivo=!encerra?(pdSim?'Possível desligamento':'Aberta sem desligamento informado'):c.saida?'Saída antecipada':c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
+  return{...c,fim1,ini2,fim2,fase,ativo,e,encerra,alvo,dias,vaga0:c.vaga||'',vaga,poss,prev,just,tipo,ea,venc,alerta,motivo,dia:Math.max(0,Math.min(60,dif(t,c.inicio)+1))}}
 const todos=()=>Object.values(C).filter(c=>c.inicio).map(calc);
 const FC={'A iniciar':'z','1ª experiência':'v','2ª experiência':'t','Prazo vencido':'r','Efetivado':'g','Encerrado':'z'};
 const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
@@ -204,7 +216,7 @@ const limpa=({id,...o})=>JSON.parse(JSON.stringify(o));
 const salvaC=(id,mud)=>gravar([['colaboradores/'+id,{...limpa(C[id]||{}),...mud}]]);
 function exemplo(){
   const t=hoje();C={};
-  [['e1','Exemplo Ana','Loja Centro',-23],['e2','Exemplo Bruno','Loja Norte',-26,{pd1:'Sim',just1:'Atrasos frequentes nas escalas da manhã.'}],['e3','Exemplo Caio','Loja Centro',-44,{dec1:'Prorrogar',pd1:'Não'}],['e4','Exemplo Davi','Loja Sul',-56,{dec1:'Prorrogar',dec2:'Encerrar'}],['e5','Exemplo Elisa','Loja Norte',-9],['e6','Exemplo Fábio','Loja Sul',-75,{dec1:'Prorrogar',dec2:'Efetivar'}]].forEach(([id,nome,loja,d,x])=>C[id]={id,nome,loja,inicio:add(t,d),...x})}
+  [['e1','Exemplo Ana','Loja Centro',-23],['e2','Exemplo Bruno','Loja Norte',-26,{pd1:'Sim',just1:'Atrasos frequentes nas escalas da manhã.'}],['e3','Exemplo Caio','Loja Centro',-44,{dec1:'Prorrogar',pd1:'Não',funcao:'Motociclista'}],['e4','Exemplo Davi','Loja Sul',-56,{dec1:'Prorrogar',dec2:'Encerrar'}],['e5','Exemplo Elisa','Loja Norte',-9],['e6','Exemplo Fábio','Loja Sul',-75,{dec1:'Prorrogar',dec2:'Efetivar'}]].forEach(([id,nome,loja,d,x])=>C[id]={id,nome,loja,inicio:add(t,d),...x})}
 function setDemo(on){demo=on;if(on)exemplo();else C={...real.C};limparC();$('#ov').hidden=true;ficha=null;render()}
 
 /* Possível desligamento e justificativa: o que está sendo digitado fica em RA até salvar */
@@ -214,7 +226,7 @@ const rasc=(id,e)=>{const d=RA[id+'|'+e];return d?{['pd'+e]:d.pd,['just'+e]:d.ju
 document.addEventListener('input',ev=>{const f=ev.target.dataset?.c2;if(!f)return;const b=ev.target.closest('.pdj'),k=b.dataset.k2;RA[k]={pd:b.querySelector('select').value,just:b.querySelector('textarea').value};b.querySelector('.err').textContent='Ainda não salvo'});
 async function salva2(k,b){const[id,e]=k.split('|'),x=b.closest('.pdj'),d={pd:x.querySelector('select').value,just:x.querySelector('textarea').value.trim()},er=x.querySelector('.err');
   if(d.pd==='Sim'&&!d.just){er.textContent='Escreva a justificativa.';x.querySelector('textarea').focus();return}
-  b.disabled=true;const antes2=RA[k];delete RA[k];if(await salvaC(id,{['pd'+e]:d.pd,['just'+e]:d.just}))toast('Possível desligamento e justificativa salvos.');else{RA[k]=antes2||d;render()}}
+  b.disabled=true;const antes2=RA[k];delete RA[k];if(await salvaC(id,{['pd'+e]:d.pd,['just'+e]:d.just}))toast(d.pd==='Sim'?'Salvo. A vaga já aparece em Possíveis vagas.':'Salvo.');else{RA[k]=antes2||d;render()}}
 
 /* Telas */
 function render(){
@@ -224,7 +236,7 @@ function render(){
   $('#f-loja').innerHTML='<option value="">Todas as lojas</option>'+lojas.map(l=>`<option>${esc(l)}</option>`).join('');$('#f-loja').value=lojas.includes(fl)?fl:'';
   $('#lojas').innerHTML=lojas.map(l=>`<option value="${esc(l)}">`).join('');
   $('#vazio').hidden=!pronto||!!T.length;$('#cheio').hidden=!T.length;
-  painel(T.filter(c=>!$('#f-loja').value||c.loja===$('#f-loja').value));tabC(T);if(ficha&&C[ficha])abrir(ficha);else if(ficha)fechar();
+  painel(T.filter(c=>!$('#f-loja').value||c.loja===$('#f-loja').value));tabC(T);tabV(T);if(ficha&&C[ficha])abrir(ficha);else if(ficha)fechar();
   const fn=fi&&document.getElementById(fi);if(fn){fn.focus();if(fs)fn.setSelectionRange(...fs)}}
 let G={};
 function painel(T){
@@ -241,6 +253,20 @@ const linhasC=l=>l.map(c=>`<tr class="cl" data-f="${esc(c.id)}"><td><button type
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function tabC(T){const q=norm($('#c-busca').value),f=$('#c-fase').value,l=T.filter(c=>(!q||norm(c.nome+' '+c.loja).includes(q))&&(!f||c.fase===f)).sort((a,b)=>b.inicio.localeCompare(a.inicio));
   $('#c-n').textContent=l.length+(l.length===1?' colaborador':' colaboradores');$('#tb-c').innerHTML=linhasC(l)||'<tr><td colspan="8" class="empty">Nenhum colaborador encontrado.</td></tr>'}
+/* Aba Possíveis vagas */
+let vf='';
+const VT={pode:['Podem abrir','possível desligamento, sem decisão','Vaga pode abrir','o'],abrir:['Para abrir','encerramento decidido ou saída antecipada','Abrir vaga','r'],aberta:['Já abertas','marcadas pela equipe','Vaga já aberta','t']};
+const quando=d=>{const n=dif(d,hoje());return n<0?'já passou':n===0?'hoje':n===1?'amanhã':'em '+n+' dias'};
+function tabV(T){
+  const V=T.filter(c=>c.tipo),lojas=[...new Set(V.map(c=>c.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),fl=$('#g-loja').value;
+  $('#g-loja').innerHTML='<option value="">Todas as lojas</option>'+lojas.map(l=>`<option>${esc(l)}</option>`).join('');$('#g-loja').value=lojas.includes(fl)?fl:'';
+  const pend=V.filter(c=>c.tipo!=='aberta').length;$('#bdg-v').hidden=!pend;$('#bdg-v').textContent=pend;
+  const L=V.filter(c=>!$('#g-loja').value||c.loja===$('#g-loja').value);
+  $('#vk').innerHTML=Object.entries(VT).map(([k,[t,d]])=>`<button type="button" class="card kpi ${vf===k?'on':''}" data-vf="${k}" aria-pressed="${vf===k}"><span>${t}</span><b class="num">${L.filter(c=>c.tipo===k).length}</b><span>${d}</span></button>`).join('');
+  const l=L.filter(c=>vf?c.tipo===vf:c.tipo!=='aberta').sort((a,b)=>(a.prev||'9').localeCompare(b.prev||'9'));
+  $('#g-t').textContent=vf?VT[vf][0]:'Vagas que podem abrir e vagas para abrir';$('#g-s').textContent=vf?'Clique de novo no cartão para voltar à lista completa.':'Da data mais próxima para a mais distante. Clique em um cartão para filtrar.';
+  $('#tb-g').innerHTML=l.map(c=>`<tr class="cl" data-f="${esc(c.id)}"><td><button type="button" data-f="${esc(c.id)}" style="all:unset;cursor:pointer;font-weight:600">${esc(c.nome)}</button></td><td>${esc(c.loja)}</td><td>${esc(c.funcao)}</td><td>${pill(VT[c.tipo][2],VT[c.tipo][3])}<div style="margin-top:5px;font-size:13px;color:var(--mute)">${esc(c.motivo)}</div></td><td><div style="max-width:320px;overflow-wrap:anywhere;white-space:pre-wrap">${esc(c.just)||'–'}</div></td><td>${c.prev?`<b class="num">${br(c.prev)}</b><div style="font-size:13px;color:var(--mute)">${quando(c.prev)}</div>`:'–'}</td><td><div class="ra">${c.tipo==='aberta'?`<button type="button" data-vd="${esc(c.id)}">Desfazer</button>`:`<button type="button" data-va="${esc(c.id)}">Marcar vaga aberta</button>`}</div></td></tr>`).join('')||`<tr><td colspan="7" class="empty">${vf==='aberta'?'Nenhuma vaga marcada como aberta.':'Nenhuma vaga por aqui. Salve um possível desligamento no Painel para ela aparecer.'}</td></tr>`}
+
 /* Ficha */
 let antes=null;
 function mostra(t,s,h){if($('#ov').hidden)antes=document.activeElement;$('#ov-t').textContent=t;$('#ov-s').innerHTML=s;$('#ov-b').innerHTML=h;const novo=$('#ov').hidden;$('#ov').hidden=false;document.body.style.overflow='hidden';if(novo)$('#ov-x').focus()}
@@ -256,7 +282,7 @@ function abrir(id){
 const lista=k=>{ficha=null;const[t,l]=G[k];mostra(t,l.length+(l.length===1?' colaborador':' colaboradores'),`<div class="card scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Início</th><th>Fim da 1ª</th><th>Fim da 2ª</th><th>Fase</th><th>Vence em</th><th>Possível vaga</th></tr></thead><tbody>${linhasC(l)||'<tr><td colspan="8" class="empty">Ninguém nesta situação.</td></tr>'}</tbody></table></div>`)};
 
 /* Formulários */
-function ir(v){view=v;['painel','colab'].forEach(x=>$('#v-'+x).hidden=x!==v);$$('.nav[data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.toggleAttribute('aria-current',b.dataset.v===v)});scrollTo(0,0)}
+function ir(v){view=v;['painel','colab','vagas'].forEach(x=>$('#v-'+x).hidden=x!==v);$$('.nav[data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.toggleAttribute('aria-current',b.dataset.v===v)});scrollTo(0,0)}
 const val=(i,v)=>v===undefined?$('#'+i).value.trim():$('#'+i).value=v??'';
 const CF=['nome','loja','inicio','funcao','saida','obs'];
 function modoC(){$('#c-t').textContent=edC?'Editar colaborador':'Novo colaborador';$('#c-b').textContent=edC?'Salvar alterações':'Cadastrar';$('#c-c').hidden=!edC;prevC()}
@@ -269,7 +295,10 @@ $('#cf').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(CF.map
 /* Eventos */
 const confirma=b=>{if(b.dataset.ok)return true;const t=b.textContent;b.dataset.ok=1;b.textContent='Confirmar exclusão';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=t}},4000);return false};
 document.addEventListener('click',async e=>{const b=e.target.closest('button,tr[data-f]');if(!b)return;const d=b.dataset;
-  if(d.v)ir(d.v);else if(d.k)lista(d.k);
+  if(d.v)ir(d.v);else if(d.k==='vaga'){vf='';$('#g-loja').value=[...$('#g-loja').options].some(o=>o.value===$('#f-loja').value)?$('#f-loja').value:'';tabV(todos());ir('vagas')}
+  else if(d.k)lista(d.k);
+  else if(d.vf){vf=vf===d.vf?'':d.vf;tabV(todos());$(`[data-vf=${d.vf}]`).focus()}
+  else if(d.vd){if(await salvaC(d.vd,{vaga:''}))toast('Vaga voltou para a lista.')}
   else if(d.va){if(await salvaC(d.va,{vaga:'aberta'}))toast('Vaga marcada como aberta.')}
   else if(d.s2)salva2(d.s2,b);
   else if(d.sd){if(await salvaC(d.id,{...rasc(d.id,+d.sd.slice(3)),[d.sd]:d.val}))toast('Decisão registrada: '+d.val.toLowerCase()+'. Para mudar, abra a ficha.');delete RA[d.id+'|'+d.sd.slice(3)]}
@@ -278,7 +307,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,tr[
   else if(d.f)abrir(d.f)});
 $('#ov-b').addEventListener('change',async e=>{const k=e.target.dataset.dec;if(!k||!ficha)return;const id=ficha,v=e.target.value;if(await salvaC(id,{[k]:v}))toast('Salvo.');else if(ficha)abrir(id)});
 $('#ov-x').onclick=fechar;addEventListener('keydown',e=>{if($('#ov').hidden)return;if(e.key==='Escape')fechar();if(e.key==='Tab'){const f=[...$('#ov').querySelectorAll('button,select')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
-$('#f-loja').onchange=render;$('#c-busca').oninput=$('#c-fase').onchange=()=>tabC(todos());
+$('#f-loja').onchange=render;$('#g-loja').onchange=()=>tabV(todos());$('#c-busca').oninput=$('#c-fase').onchange=()=>tabC(todos());
 $('#vz-novo').onclick=()=>{ir('colab');$('#c-nome').focus()};$('#vz-demo').onclick=()=>setDemo(true);$('#demo-x').onclick=()=>setDemo(false);
 const R=document.documentElement,escuro=()=>R.dataset.theme?R.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,rot=()=>$('#tema-t').textContent=escuro()?'Tema claro':'Tema escuro';
 try{const t=localStorage.getItem('exp-tema');if(t)R.dataset.theme=t}catch(e){}rot();
@@ -288,7 +317,7 @@ $('#tema').onclick=()=>{R.dataset.theme=escuro()?'light':'dark';try{localStorage
 const campos=()=>$$('#cf input').map(e=>[e.id,e.value]);
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({view,edC,f:campos()}));
-function start(s){if(!s?.f)return;s.f.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v}});edC=s.edC;modoC();ir(s.view==='colab'?'colab':'painel')}
+function start(s){if(!s?.f)return;s.f.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v}});edC=s.edC;modoC();ir(['colab','vagas'].includes(s.view)?s.view:'painel')}
 limparC();render();
 if(hot?.ready)hot.ready(start);else start(hot?.data);
 let dia=hoje();setInterval(()=>{if(hoje()!==dia){dia=hoje();render()}},60000);
@@ -304,4 +333,3 @@ let dia=hoje();setInterval(()=>{if(hoje()!==dia){dia=hoje();render()}},60000);
 </script>
 </body>
 </html>
-
