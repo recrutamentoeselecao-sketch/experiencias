@@ -86,8 +86,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .kpi span{display:block;font-size:13px;color:var(--mute);font-weight:500}.kpi b{display:block;font:700 32px/1.2 "Inter Tight",sans-serif;margin:4px 0}
 .av{border:2px solid var(--red);padding-bottom:8px}.av h2{font-size:21px;color:var(--red);margin-bottom:8px}.av.ok{border:1px solid var(--line);padding-bottom:18px}.av.ok p{margin:0}
 .ar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}.ar b{display:block;font-size:16px}.ar .ra button{min-height:44px;font-size:14px}
-.pdj{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:10px 12px;align-items:end;flex:1 1 100%;background:var(--soft);border-radius:10px;padding:12px 14px}.pdj textarea{display:block;resize:vertical}.pdj select{height:auto}.pdj label{align-self:start}.pdb{display:flex;flex-direction:column-reverse;gap:4px;align-self:end}.exps .pdj{grid-template-columns:minmax(0,1fr);margin-top:14px}.exps .pdb{flex-direction:row;align-items:center;gap:12px;align-self:start}
-@media(max-width:700px){.pdj{grid-template-columns:minmax(0,1fr)}.pdb{flex-direction:row;align-items:center;gap:12px}}
+.pdj{display:grid;gap:10px;flex:1 1 100%;background:var(--soft);border-radius:10px;padding:12px 14px}.pdj textarea{display:block;resize:vertical}.pdj small{font-size:13px;color:var(--mute);font-weight:500}.pdj .ra{align-items:center}.jt{white-space:pre-wrap;overflow-wrap:anywhere}
+.ra .sv{background:var(--btn);color:#fff;border:0;padding:0 18px}.ra .sim{background:light-dark(#fdf0e1,#3a2a17);color:var(--org);border-color:var(--org);font-weight:600}
+.fbk{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.fbk button{background:none;border:0;padding:0 4px;min-height:36px;color:var(--vio);font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.exps .fbk{margin-top:12px}.exps .pdj{margin-top:12px}
 .bdg{margin-left:auto;background:#fff;color:#a82424;border-radius:99px;padding:0 8px;font-size:13px;font-weight:700}
 .kpi.big{background:var(--pur);color:#fff;border-color:var(--pur)}.kpi.big span{color:#efe6fe}
 .tl{max-height:470px;overflow-y:auto}
@@ -197,7 +198,7 @@ function calc(c){
   const vaga=c.vaga==='aberta'?['Vaga já aberta','t']:c.vaga==='nao'?['Sem reposição','z']:encerra?['Abrir vaga','r']:fase==='Efetivado'?['Sem vaga','g']:pdSim?['Possível desligamento','o']:['Sem previsão','z'];
   const poss=vaga[0]==='Abrir vaga'||vaga[0]==='Possível desligamento',prev=poss||(c.vaga==='aberta'&&(encerra||pdSim))?add(ultimo,1):null;
   const dec=e===1?c.dec1:c.dec2,venc=fase==='Prazo vencido',alerta=venc||ativo&&!encerra&&!dec&&dias<=AVISO;
-  const just=c['just'+(c.saida?(c.saida<=fim1?1:2):encerra?(c.dec1==='Encerrar'?1:2):ea)]||'';
+  const ej=c.saida?(c.saida<=fim1?1:2):encerra?(c.dec1==='Encerrar'?1:2):ea,just=c['pd'+ej]==='Não'?'':c['just'+ej]||'';
   const tipo=c.vaga==='nao'?'':c.vaga==='aberta'?'aberta':encerra?'abrir':pdSim?'pode':'';
   const motivo=!encerra?(pdSim?'Possível desligamento':'Aberta sem desligamento informado'):c.saida?tipoSaida(c.saida,c.inicio):c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
   return{...c,fim1,ini2,fim2,fase,ativo,e,encerra,alvo,dias,vaga0:c.vaga||'',vaga,poss,prev,just,tipo,ea,venc,alerta,motivo,dia:Math.max(0,Math.min(60,dif(t,c.inicio)+1))}}
@@ -218,17 +219,22 @@ const limpa=({id,...o})=>JSON.parse(JSON.stringify(o));
 const salvaC=(id,mud)=>gravar([['colaboradores/'+id,{...limpa(C[id]||{}),...mud}]]);
 function exemplo(){
   const t=hoje();C={};
-  [['e1','Exemplo Ana','Loja Centro',-23],['e2','Exemplo Bruno','Loja Norte',-26,{pd1:'Sim',just1:'Atrasos frequentes nas escalas da manhã.'}],['e3','Exemplo Caio','Loja Centro',-44,{dec1:'Prorrogar',pd1:'Não',funcao:'Motociclista'}],['e4','Exemplo Davi','Loja Sul',-56,{dec1:'Prorrogar',dec2:'Encerrar'}],['e5','Exemplo Elisa','Loja Norte',-9],['e6','Exemplo Fábio','Loja Sul',-75,{dec1:'Prorrogar',dec2:'Efetivar'}]].forEach(([id,nome,loja,d,x])=>C[id]={id,nome,loja,inicio:add(t,d),...x})}
+  [['e1','Exemplo Ana','Loja Centro',-23],['e2','Exemplo Bruno','Loja Norte',-26,{pd1:'Sim',just1:'Atrasos frequentes nas escalas da manhã.',fb1:add(t,-1)}],['e3','Exemplo Caio','Loja Centro',-44,{dec1:'Prorrogar',pd1:'Não',funcao:'Motociclista'}],['e4','Exemplo Davi','Loja Sul',-56,{dec1:'Prorrogar',dec2:'Encerrar'}],['e5','Exemplo Elisa','Loja Norte',-9],['e6','Exemplo Fábio','Loja Sul',-75,{dec1:'Prorrogar',dec2:'Efetivar'}]].forEach(([id,nome,loja,d,x])=>C[id]={id,nome,loja,inicio:add(t,d),...x})}
 function setDemo(on){demo=on;if(on)exemplo();else C={...real.C};limparC();$('#ov').hidden=true;ficha=null;render()}
 
-/* Possível desligamento e justificativa: o que está sendo digitado fica em RA até salvar */
+/* Possível desligamento e pedido de feedback, por experiência. RA guarda a justificativa que está sendo digitada, até salvar */
 const RA={};
-const campos2=(c,e,o)=>{const k=c.id+'|'+e,d=RA[k]||{pd:c['pd'+e]||'',just:c['just'+e]||''},i=o+'-'+c.id+'-'+e;return`<div class="pdj" data-k2="${esc(k)}"><label class="f">Possível desligamento<select id="${esc(i)}-pd" data-c2="pd"><option value="">Não informado</option>${['Sim','Não'].map(x=>`<option ${d.pd===x?'selected':''}>${x}</option>`).join('')}</select></label><label class="f">Justificativa<textarea id="${esc(i)}-ju" data-c2="just" rows="2" placeholder="Motivo do possível desligamento">${esc(d.just)}</textarea></label><div class="pdb"><button type="button" class="btn" data-s2="${esc(k)}">Salvar</button><span class="err" role="alert">${RA[k]?'Ainda não salvo':''}</span></div></div>`};
-const rasc=(id,e)=>{const d=RA[id+'|'+e];return d?{['pd'+e]:d.pd,['just'+e]:d.just.trim()}:{}};
-document.addEventListener('input',ev=>{const f=ev.target.dataset?.c2;if(!f)return;const b=ev.target.closest('.pdj'),k=b.dataset.k2;RA[k]={pd:b.querySelector('select').value,just:b.querySelector('textarea').value};b.querySelector('.err').textContent='Ainda não salvo'});
-async function salva2(k,b){const[id,e]=k.split('|'),x=b.closest('.pdj'),d={pd:x.querySelector('select').value,just:x.querySelector('textarea').value.trim()},er=x.querySelector('.err');
-  if(d.pd==='Sim'&&!d.just){er.textContent='Escreva a justificativa.';x.querySelector('textarea').focus();return}
-  b.disabled=true;const antes2=RA[k];delete RA[k];if(await salvaC(id,{['pd'+e]:d.pd,['just'+e]:d.just}))toast(d.pd==='Sim'?'Salvo. A vaga já aparece em Possíveis vagas.':'Salvo.');else{RA[k]=antes2||d;render()}}
+const btPd=(c,e)=>{const k=c.id+'|'+e,sim=c['pd'+e]==='Sim';return`<button type="button" data-pd="${esc(k)}" class="${sim?'sim':''}" aria-expanded="${!!RA[k]}">Possível desligamento</button>`};
+const boxPd=(c,e,o)=>{const k=c.id+'|'+e,d=RA[k],sim=c['pd'+e]==='Sim';
+  if(d)return`<div class="pdj"><label class="f">Justificativa do possível desligamento<textarea id="${esc(o+'-'+c.id+'-'+e)}" data-c2="${esc(k)}" rows="2" placeholder="Escreva o motivo">${esc(d.just)}</textarea></label><div class="ra"><button type="button" class="btn sv" data-s2="${esc(k)}">Salvar</button><button type="button" data-x2="${esc(k)}">Cancelar</button><span class="err" role="alert"></span></div></div>`;
+  return sim?`<div class="pdj"><div><small>Justificativa do possível desligamento</small><div class="jt">${esc(c['just'+e])||'–'}</div></div><div class="ra"><button type="button" data-pd="${esc(k)}">Editar</button><button type="button" class="del" data-r2="${esc(k)}">Retirar possível desligamento</button></div></div>`:''};
+const linFb=(c,e)=>{const v=c['fb'+e],k=esc(c.id+'|'+e);return`<div class="fbk">${v?pill('Feedback solicitado em '+br(v),'g')+`<button type="button" data-fb="${k}">Desfazer</button>`:pill('Feedback não solicitado','o')+`<button type="button" data-fb="${k}">Marcar como solicitado</button>`}</div>`};
+const rasc=(id,e)=>{const j=RA[id+'|'+e]?.just.trim();return j?{['pd'+e]:'Sim',['just'+e]:j}:{}};
+document.addEventListener('input',ev=>{const k=ev.target.dataset?.c2;if(k)RA[k]={just:ev.target.value}});
+function abre2(k,b){const[id,e]=k.split('|'),o=b.closest('#ov')?'f':'p';if(RA[k]&&b.getAttribute('aria-expanded')==='true')delete RA[k];else RA[k]={just:C[id]?.['just'+e]||''};render();document.getElementById(o+'-'+id+'-'+e)?.focus()}
+async function salva2(k,b){const[id,e]=k.split('|'),x=b.closest('.pdj'),t=x.querySelector('textarea'),j=t.value.trim();
+  if(!j){x.querySelector('.err').textContent='Escreva a justificativa.';t.focus();return}
+  b.disabled=true;delete RA[k];if(await salvaC(id,{['pd'+e]:'Sim',['just'+e]:j}))toast('Salvo. A vaga já aparece em Possíveis vagas.');else{RA[k]={just:j};render()}}
 
 /* Telas */
 function render(){
@@ -245,7 +251,7 @@ function painel(T){
   const at=T.filter(c=>c.ativo),L=T.filter(c=>c.poss).sort((a,b)=>a.prev.localeCompare(b.prev));
   const al=T.filter(c=>c.alerta).sort((a,b)=>(a.dias??-1)-(b.dias??-1));
   $('#bdg').hidden=!al.length;$('#bdg').textContent=al.length;
-  $('#aviso').innerHTML=al.length?`<div class="card av"><h2>${al.length===1?'1 experiência precisa de decisão':al.length+' experiências precisam de decisão'}</h2>${al.map(c=>`<div class="ar"><span><b>${esc(c.nome)}</b>${esc(c.loja)} · ${c.venc?'2ª experiência venceu em ':c.e+'ª experiência '+prazo(c.dias)+', '}<span class="num">${brs(c.alvo)}</span></span><span class="ra">${(c.e===1&&!c.venc?[['dec1','Prorrogar']]:[['dec2','Efetivar']]).concat([[c.e===1&&!c.venc?'dec1':'dec2','Encerrar']]).map(([k,v])=>`<button type="button" data-sd="${k}" data-id="${esc(c.id)}" data-val="${v}">${v}</button>`).join('')}<button type="button" data-f="${esc(c.id)}">Ver ficha</button></span>${campos2(c,c.ea,'p')}</div>`).join('')}</div>`:(()=>{const n=at.filter(c=>c.dias>=0).sort((a,b)=>a.dias-b.dias)[0];return n?`<div class="card av ok"><p><b>Nenhuma decisão pendente.</b> A experiência mais próxima do fim é a de ${esc(n.nome)}: ${prazo(n.dias)}, ${brs(n.alvo)}.</p></div>`:''})();
+  $('#aviso').innerHTML=al.length?`<div class="card av"><h2>${al.length===1?'1 experiência precisa de decisão':al.length+' experiências precisam de decisão'}</h2><p class="sub" style="font-size:14px">${(n=>n?n+(n===1?' ainda está':' ainda estão')+' sem feedback solicitado à loja.':'Feedback solicitado à loja para todos.')(al.filter(c=>!c['fb'+c.ea]).length)}</p>${al.map(c=>`<div class="ar"><span><b>${esc(c.nome)}</b>${esc(c.loja)} · ${c.venc?'2ª experiência venceu em ':c.e+'ª experiência '+prazo(c.dias)+', '}<span class="num">${brs(c.alvo)}</span>${linFb(c,c.ea)}</span><span class="ra">${(c.e===1&&!c.venc?[['dec1','Prorrogar']]:[['dec2','Efetivar']]).concat([[c.e===1&&!c.venc?'dec1':'dec2','Encerrar']]).map(([k,v])=>`<button type="button" data-sd="${k}" data-id="${esc(c.id)}" data-val="${v}">${v}</button>`).join('')}${btPd(c,c.ea)}<button type="button" data-f="${esc(c.id)}">Ver ficha</button></span>${boxPd(c,c.ea,'p')}</div>`).join('')}</div>`:(()=>{const n=at.filter(c=>c.dias>=0).sort((a,b)=>a.dias-b.dias)[0];return n?`<div class="card av ok"><p><b>Nenhuma decisão pendente.</b> A experiência mais próxima do fim é a de ${esc(n.nome)}: ${prazo(n.dias)}, ${brs(n.alvo)}.</p></div>`:''})();
   G={exp:['Em experiência',at,'nas duas etapas'],e1:['Na 1ª experiência',at.filter(c=>c.e===1),'primeiros 30 dias'],e2:['Na 2ª experiência',at.filter(c=>c.e===2),'do 31º ao 60º dia'],venc:['Vencem em até 7 dias',at.filter(c=>c.dias<=AVISO),'com ou sem decisão'],vaga:['Possíveis vagas',L,'encerramentos e possíveis desligamentos']};
   $('#kpis').innerHTML=Object.entries(G).map(([k,[t,l,s]])=>`<button type="button" class="card kpi ${k==='vaga'?'big':''}" data-k="${k}"><span>${t}</span><b class="num">${l.length}</b><span>${s}</span></button>`).join('');
   const ord=T.filter(c=>c.ativo||c.fase==='Prazo vencido').sort((a,b)=>(a.dias??-1)-(b.dias??-1));
@@ -275,7 +281,7 @@ function mostra(t,s,h){if($('#ov').hidden)antes=document.activeElement;$('#ov-t'
 function fechar(){$('#ov').hidden=true;ficha=null;document.body.style.overflow='';if(antes?.isConnected)antes.focus()}
 function abrir(id){
   const c=calc(C[id]);ficha=id;
-  const bloco=(e,i,f,d,op)=>`<div class="card"><h3>${e}ª experiência</h3><dl><dt>Início</dt><dd class="num">${brs(i)}</dd><dt>Último dia</dt><dd class="num"><b>${brs(f)}</b></dd></dl><label class="f">Decisão<select id="d-${e}" data-dec="dec${e}"><option value="">Ainda não decidido</option>${op.map(o=>`<option ${d===o?'selected':''}>${o}</option>`).join('')}</select></label>${campos2(c,e,'f')}</div>`;
+  const bloco=(e,i,f,d,op)=>`<div class="card"><h3>${e}ª experiência</h3><dl><dt>Início</dt><dd class="num">${brs(i)}</dd><dt>Último dia</dt><dd class="num"><b>${brs(f)}</b></dd></dl><label class="f">Decisão<select id="d-${e}" data-dec="dec${e}"><option value="">Ainda não decidido</option>${op.map(o=>`<option ${d===o?'selected':''}>${o}</option>`).join('')}</select></label>${linFb(c,e)}${c['pd'+e]==='Sim'&&!RA[c.id+'|'+e]?'':`<div class="ra" style="margin-top:12px">${btPd(c,e)}</div>`}${boxPd(c,e,'f')}</div>`;
   mostra(c.nome,`${esc([c.loja,c.funcao].filter(Boolean).join(' · '))} ${pill(c.fase,FC[c.fase])} ${c.dias!=null?esc(prazo(c.dias)):''}`,
   `${c.alerta?`<div class="card" style="border:2px solid var(--red)"><b>${c.venc?'Prazo vencido: registre a decisão.':c.e===1?'Decida se a experiência será prorrogada ou encerrada.':'Decida se o colaborador será efetivado ou encerrado.'}</b></div>`:''}
   <div class="exps">${bloco(1,c.inicio,c.fim1,c.dec1,['Prorrogar','Encerrar'])}${bloco(2,c.ini2,c.fim2,c.dec2,['Efetivar','Encerrar'])}</div>
@@ -303,6 +309,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,tr[
   else if(d.vd){if(await salvaC(d.vd,{vaga:''}))toast('Vaga voltou para a lista.')}
   else if(d.va){if(await salvaC(d.va,{vaga:'aberta'}))toast('Vaga marcada como aberta.')}
   else if(d.s2)salva2(d.s2,b);
+  else if(d.pd)abre2(d.pd,b);
+  else if(d.x2){delete RA[d.x2];render()}
+  else if(d.r2){const[id,e]=d.r2.split('|');if(await salvaC(id,{['pd'+e]:'Não'}))toast('Possível desligamento retirado.')}
+  else if(d.fb){const[id,e]=d.fb.split('|'),v=C[id]?.['fb'+e]?'':hoje();if(await salvaC(id,{['fb'+e]:v}))toast(v?'Feedback marcado como solicitado.':'Feedback voltou para não solicitado.')}
   else if(d.sd){if(await salvaC(d.id,{...rasc(d.id,+d.sd.slice(3)),[d.sd]:d.val}))toast('Decisão registrada: '+d.val.toLowerCase()+'. Para mudar, abra a ficha.');delete RA[d.id+'|'+d.sd.slice(3)]}
   else if(d.ec){const c=C[d.ec];fechar();edC=c.id;CF.forEach(k=>val('c-'+k,c[k]));modoC();ir('colab')}
   else if(d.dc){if(confirma(b)){const id=d.dc;if(await gravar([['colaboradores/'+id,null]])){if(edC===id)limparC();toast('Colaborador excluído.')}}}
@@ -333,5 +343,8 @@ let dia=hoje();setInterval(()=>{if(hoje()!==dia){dia=hoje();render()}},60000);
 })();
 }
 </script>
+</body>
+</html>
+
 </body>
 </html>
