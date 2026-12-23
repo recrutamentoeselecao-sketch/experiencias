@@ -85,6 +85,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .kpi span{display:block;font-size:13px;color:var(--mute);font-weight:500}.kpi b{display:block;font:700 32px/1.2 "Inter Tight",sans-serif;margin:4px 0}
 .av{border:2px solid var(--red);padding-bottom:8px}.av h2{font-size:21px;color:var(--red);margin-bottom:8px}.av.ok{border:1px solid var(--line);padding-bottom:18px}.av.ok p{margin:0}
 .ar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}.ar b{display:block;font-size:16px}.ar .ra button{min-height:44px;font-size:14px}
+.pdj{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:10px 12px;align-items:end;flex:1 1 100%;background:var(--soft);border-radius:10px;padding:12px 14px}.pdj textarea{display:block;resize:vertical}.pdj select{height:auto}.pdj label{align-self:start}.pdb{display:flex;flex-direction:column-reverse;gap:4px;align-self:end}.exps .pdj{grid-template-columns:minmax(0,1fr);margin-top:14px}.exps .pdb{flex-direction:row;align-items:center;gap:12px;align-self:start}
+@media(max-width:700px){.pdj{grid-template-columns:minmax(0,1fr)}.pdb{flex-direction:row;align-items:center;gap:12px}}
 .bdg{margin-left:auto;background:#fff;color:#a82424;border-radius:99px;padding:0 8px;font-size:13px;font-weight:700}
 .kpi.big{background:var(--pur);color:#fff;border-color:var(--pur)}.kpi.big span{color:#efe6fe}
 .tl{max-height:470px;overflow-y:auto}
@@ -111,7 +113,7 @@ td{padding:10px;border-bottom:1px solid var(--line)}tbody tr.cl{cursor:pointer}t
 <div class="kpis" id="kpis"></div>
   <div class="card"><h3>Quem vence primeiro</h3><p class="sub">Dias já cumpridos dos 60. Em vermelho, quem vence em até 7 dias.</p>
     <div class="scale"><span></span><div><span>1ª experiência</span><span>2ª experiência</span></div><span></span></div><div class="tl" id="tl"></div></div>
-<div class="card"><h3>Possíveis aberturas de vaga</h3><p class="sub">Colaboradores com encerramento decidido ou saída antecipada. A previsão é o dia seguinte ao último dia do contrato.</p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Motivo</th><th>Vaga prevista</th><th>Ação</th></tr></thead><tbody id="tb-v"></tbody></table></div></div>
+<div class="card"><h3>Possíveis aberturas de vaga</h3><p class="sub">Colaboradores com encerramento decidido, saída antecipada ou possível desligamento. A previsão é o dia seguinte ao último dia do contrato.</p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Motivo</th><th>Vaga prevista</th><th>Ação</th></tr></thead><tbody id="tb-v"></tbody></table></div></div>
 </div>
 </section>
 
@@ -178,11 +180,13 @@ function calc(c){
   const encerra=!!c.saida||c.dec1==='Encerrar'||c.dec2==='Encerrar';
   const ultimo=c.saida||(c.dec1==='Encerrar'||(e===1&&c.dec2!=='Encerrar')?fim1:fim2);
   const alvo=encerra?ultimo:e===1?fim1:fim2,dias=ativo?dif(alvo,t):null;
-  const vaga=c.vaga==='aberta'?['Vaga já aberta','t']:c.vaga==='nao'?['Sem reposição','z']:encerra?['Abrir vaga','r']:fase==='Efetivado'?['Sem vaga','g']:['Sem previsão','z'];
-  const poss=vaga[0]==='Abrir vaga',prev=poss?add(ultimo,1):null;
+  const ea=fase==='Prazo vencido'?2:e,pdSim=(ativo||fase==='Prazo vencido')&&!c['dec'+ea]&&c['pd'+ea]==='Sim';
+  const vaga=c.vaga==='aberta'?['Vaga já aberta','t']:c.vaga==='nao'?['Sem reposição','z']:encerra?['Abrir vaga','r']:fase==='Efetivado'?['Sem vaga','g']:pdSim?['Possível desligamento','o']:['Sem previsão','z'];
+  const poss=vaga[0]==='Abrir vaga'||vaga[0]==='Possível desligamento',prev=poss?add(ultimo,1):null;
   const dec=e===1?c.dec1:c.dec2,venc=fase==='Prazo vencido',alerta=venc||ativo&&!encerra&&!dec&&dias<=AVISO;
-  const motivo=c.saida?'Saída antecipada':c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
-  return{...c,fim1,ini2,fim2,fase,ativo,e,encerra,alvo,dias,vaga0:c.vaga||'',vaga,poss,prev,venc,alerta,motivo,dia:Math.max(0,Math.min(60,dif(t,c.inicio)+1))}}
+  const just=c['just'+(encerra?(c.dec1==='Encerrar'?1:2):ea)]||'';
+  const motivo=!encerra?'Possível desligamento':c.saida?'Saída antecipada':c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
+  return{...c,fim1,ini2,fim2,fase,ativo,e,encerra,alvo,dias,vaga0:c.vaga||'',vaga,poss,prev,just,ea,venc,alerta,motivo,dia:Math.max(0,Math.min(60,dif(t,c.inicio)+1))}}
 const todos=()=>Object.values(C).filter(c=>c.inicio).map(calc);
 const FC={'A iniciar':'z','1ª experiência':'v','2ª experiência':'t','Prazo vencido':'r','Efetivado':'g','Encerrado':'z'};
 const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
@@ -200,28 +204,39 @@ const limpa=({id,...o})=>JSON.parse(JSON.stringify(o));
 const salvaC=(id,mud)=>gravar([['colaboradores/'+id,{...limpa(C[id]||{}),...mud}]]);
 function exemplo(){
   const t=hoje();C={};
-  [['e1','Exemplo Ana','Loja Centro',-23],['e2','Exemplo Bruno','Loja Norte',-26],['e3','Exemplo Caio','Loja Centro',-44,{dec1:'Prorrogar'}],['e4','Exemplo Davi','Loja Sul',-56,{dec1:'Prorrogar',dec2:'Encerrar'}],['e5','Exemplo Elisa','Loja Norte',-9],['e6','Exemplo Fábio','Loja Sul',-75,{dec1:'Prorrogar',dec2:'Efetivar'}]].forEach(([id,nome,loja,d,x])=>C[id]={id,nome,loja,inicio:add(t,d),...x})}
+  [['e1','Exemplo Ana','Loja Centro',-23],['e2','Exemplo Bruno','Loja Norte',-26,{pd1:'Sim',just1:'Atrasos frequentes nas escalas da manhã.'}],['e3','Exemplo Caio','Loja Centro',-44,{dec1:'Prorrogar',pd1:'Não'}],['e4','Exemplo Davi','Loja Sul',-56,{dec1:'Prorrogar',dec2:'Encerrar'}],['e5','Exemplo Elisa','Loja Norte',-9],['e6','Exemplo Fábio','Loja Sul',-75,{dec1:'Prorrogar',dec2:'Efetivar'}]].forEach(([id,nome,loja,d,x])=>C[id]={id,nome,loja,inicio:add(t,d),...x})}
 function setDemo(on){demo=on;if(on)exemplo();else C={...real.C};limparC();$('#ov').hidden=true;ficha=null;render()}
+
+/* Possível desligamento e justificativa: o que está sendo digitado fica em RA até salvar */
+const RA={};
+const campos2=(c,e,o)=>{const k=c.id+'|'+e,d=RA[k]||{pd:c['pd'+e]||'',just:c['just'+e]||''},i=o+'-'+c.id+'-'+e;return`<div class="pdj" data-k2="${esc(k)}"><label class="f">Possível desligamento<select id="${esc(i)}-pd" data-c2="pd"><option value="">Não informado</option>${['Sim','Não'].map(x=>`<option ${d.pd===x?'selected':''}>${x}</option>`).join('')}</select></label><label class="f">Justificativa<textarea id="${esc(i)}-ju" data-c2="just" rows="2" placeholder="Motivo do possível desligamento">${esc(d.just)}</textarea></label><div class="pdb"><button type="button" class="btn" data-s2="${esc(k)}">Salvar</button><span class="err" role="alert">${RA[k]?'Ainda não salvo':''}</span></div></div>`};
+const rasc=(id,e)=>{const d=RA[id+'|'+e];return d?{['pd'+e]:d.pd,['just'+e]:d.just.trim()}:{}};
+document.addEventListener('input',ev=>{const f=ev.target.dataset?.c2;if(!f)return;const b=ev.target.closest('.pdj'),k=b.dataset.k2;RA[k]={pd:b.querySelector('select').value,just:b.querySelector('textarea').value};b.querySelector('.err').textContent='Ainda não salvo'});
+async function salva2(k,b){const[id,e]=k.split('|'),x=b.closest('.pdj'),d={pd:x.querySelector('select').value,just:x.querySelector('textarea').value.trim()},er=x.querySelector('.err');
+  if(d.pd==='Sim'&&!d.just){er.textContent='Escreva a justificativa.';x.querySelector('textarea').focus();return}
+  b.disabled=true;const antes2=RA[k];delete RA[k];if(await salvaC(id,{['pd'+e]:d.pd,['just'+e]:d.just}))toast('Possível desligamento e justificativa salvos.');else{RA[k]=antes2||d;render()}}
 
 /* Telas */
 function render(){
+  const fo=document.activeElement,fi=fo?.dataset?.c2?fo.id:'',fs=fi&&fo.tagName==='TEXTAREA'?[fo.selectionStart,fo.selectionEnd]:null;
   $('#demo').style.display=demo?'flex':'none';$('#demo').hidden=!demo;
   const T=todos(),lojas=[...new Set(T.map(c=>c.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),fl=$('#f-loja').value;
   $('#f-loja').innerHTML='<option value="">Todas as lojas</option>'+lojas.map(l=>`<option>${esc(l)}</option>`).join('');$('#f-loja').value=lojas.includes(fl)?fl:'';
   $('#lojas').innerHTML=lojas.map(l=>`<option value="${esc(l)}">`).join('');
   $('#vazio').hidden=!pronto||!!T.length;$('#cheio').hidden=!T.length;
-  painel(T.filter(c=>!$('#f-loja').value||c.loja===$('#f-loja').value));tabC(T);if(ficha&&C[ficha])abrir(ficha);else if(ficha)fechar()}
+  painel(T.filter(c=>!$('#f-loja').value||c.loja===$('#f-loja').value));tabC(T);if(ficha&&C[ficha])abrir(ficha);else if(ficha)fechar();
+  const fn=fi&&document.getElementById(fi);if(fn){fn.focus();if(fs)fn.setSelectionRange(...fs)}}
 let G={};
 function painel(T){
   const at=T.filter(c=>c.ativo),L=T.filter(c=>c.poss).sort((a,b)=>a.prev.localeCompare(b.prev));
   const al=T.filter(c=>c.alerta).sort((a,b)=>(a.dias??-1)-(b.dias??-1));
   $('#bdg').hidden=!al.length;$('#bdg').textContent=al.length;
-  $('#aviso').innerHTML=al.length?`<div class="card av"><h2>${al.length===1?'1 experiência precisa de decisão':al.length+' experiências precisam de decisão'}</h2>${al.map(c=>`<div class="ar"><span><b>${esc(c.nome)}</b>${esc(c.loja)} · ${c.venc?'2ª experiência venceu em ':c.e+'ª experiência '+prazo(c.dias)+', '}<span class="num">${brs(c.alvo)}</span></span><span class="ra">${(c.e===1&&!c.venc?[['dec1','Prorrogar']]:[['dec2','Efetivar']]).concat([[c.e===1&&!c.venc?'dec1':'dec2','Encerrar']]).map(([k,v])=>`<button type="button" data-sd="${k}" data-id="${esc(c.id)}" data-val="${v}">${v}</button>`).join('')}<button type="button" data-f="${esc(c.id)}">Ver ficha</button></span></div>`).join('')}</div>`:(()=>{const n=at.filter(c=>c.dias>=0).sort((a,b)=>a.dias-b.dias)[0];return n?`<div class="card av ok"><p><b>Nenhuma decisão pendente.</b> A experiência mais próxima do fim é a de ${esc(n.nome)}: ${prazo(n.dias)}, ${brs(n.alvo)}.</p></div>`:''})();
-  G={exp:['Em experiência',at,'nas duas etapas'],e1:['Na 1ª experiência',at.filter(c=>c.e===1),'primeiros 30 dias'],e2:['Na 2ª experiência',at.filter(c=>c.e===2),'do 31º ao 60º dia'],venc:['Vencem em até 7 dias',at.filter(c=>c.dias<=AVISO),'com ou sem decisão'],vaga:['Possíveis vagas',L,'encerramentos sem vaga aberta']};
+  $('#aviso').innerHTML=al.length?`<div class="card av"><h2>${al.length===1?'1 experiência precisa de decisão':al.length+' experiências precisam de decisão'}</h2>${al.map(c=>`<div class="ar"><span><b>${esc(c.nome)}</b>${esc(c.loja)} · ${c.venc?'2ª experiência venceu em ':c.e+'ª experiência '+prazo(c.dias)+', '}<span class="num">${brs(c.alvo)}</span></span><span class="ra">${(c.e===1&&!c.venc?[['dec1','Prorrogar']]:[['dec2','Efetivar']]).concat([[c.e===1&&!c.venc?'dec1':'dec2','Encerrar']]).map(([k,v])=>`<button type="button" data-sd="${k}" data-id="${esc(c.id)}" data-val="${v}">${v}</button>`).join('')}<button type="button" data-f="${esc(c.id)}">Ver ficha</button></span>${campos2(c,c.ea,'p')}</div>`).join('')}</div>`:(()=>{const n=at.filter(c=>c.dias>=0).sort((a,b)=>a.dias-b.dias)[0];return n?`<div class="card av ok"><p><b>Nenhuma decisão pendente.</b> A experiência mais próxima do fim é a de ${esc(n.nome)}: ${prazo(n.dias)}, ${brs(n.alvo)}.</p></div>`:''})();
+  G={exp:['Em experiência',at,'nas duas etapas'],e1:['Na 1ª experiência',at.filter(c=>c.e===1),'primeiros 30 dias'],e2:['Na 2ª experiência',at.filter(c=>c.e===2),'do 31º ao 60º dia'],venc:['Vencem em até 7 dias',at.filter(c=>c.dias<=AVISO),'com ou sem decisão'],vaga:['Possíveis vagas',L,'encerramentos e possíveis desligamentos']};
   $('#kpis').innerHTML=Object.entries(G).map(([k,[t,l,s]])=>`<button type="button" class="card kpi ${k==='vaga'?'big':''}" data-k="${k}"><span>${t}</span><b class="num">${l.length}</b><span>${s}</span></button>`).join('');
   const ord=T.filter(c=>c.ativo||c.fase==='Prazo vencido').sort((a,b)=>(a.dias??-1)-(b.dias??-1));
   $('#tl').innerHTML=ord.map(c=>`<button type="button" class="trow" data-f="${esc(c.id)}"><span><b>${esc(c.nome)}</b><small>${esc(c.loja)}</small></span><span class="trk"><i style="width:${c.dia/60*100}%;background:${c.dias==null||c.dias<=AVISO?'var(--red)':c.e===1?'var(--vio)':'var(--aqua)'}"></i></span><span><b class="num" style="${c.dias==null||c.dias<=AVISO?'color:var(--red)':''}">${c.dias==null?'Vencido':c.dias===0?'Hoje':c.dias===1?'Amanhã':c.dias+' dias'}</b><small class="num">${br(c.alvo)}</small></span></button>`).join('')||'<p class="empty">Ninguém em experiência nesta seleção.</p>';
-  $('#tb-v').innerHTML=L.map(c=>`<tr class="cl" data-f="${esc(c.id)}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.loja)}</td><td>${pill(c.motivo,'r')}</td><td class="num">${br(c.prev)}</td><td><div class="ra"><button type="button" data-va="${esc(c.id)}">Marcar vaga aberta</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma vaga prevista.</td></tr>'}
+  $('#tb-v').innerHTML=L.map(c=>`<tr class="cl" data-f="${esc(c.id)}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.loja)}</td><td>${pill(c.motivo,c.encerra?'r':'o')}${c.just?`<div style="margin-top:5px;max-width:340px;overflow-wrap:anywhere;white-space:pre-wrap">${esc(c.just)}</div>`:''}</td><td class="num">${br(c.prev)}</td><td><div class="ra"><button type="button" data-va="${esc(c.id)}">Marcar vaga aberta</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma vaga prevista.</td></tr>'}
 const linhasC=l=>l.map(c=>`<tr class="cl" data-f="${esc(c.id)}"><td><button type="button" data-f="${esc(c.id)}" style="all:unset;cursor:pointer;font-weight:600">${esc(c.nome)}</button></td><td>${esc(c.loja)}</td><td class="num">${br(c.inicio)}</td><td class="num">${br(c.fim1)}</td><td class="num">${br(c.fim2)}</td><td>${pill(c.fase,FC[c.fase])}</td><td class="num" style="${c.alerta?'color:var(--red);font-weight:600':''}">${c.venc?'Vencido':c.dias==null?'–':c.dias===0?'Hoje':c.dias+(c.dias===1?' dia':' dias')}</td><td>${pill(...c.vaga)}</td></tr>`).join('');
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 function tabC(T){const q=norm($('#c-busca').value),f=$('#c-fase').value,l=T.filter(c=>(!q||norm(c.nome+' '+c.loja).includes(q))&&(!f||c.fase===f)).sort((a,b)=>b.inicio.localeCompare(a.inicio));
@@ -232,7 +247,7 @@ function mostra(t,s,h){if($('#ov').hidden)antes=document.activeElement;$('#ov-t'
 function fechar(){$('#ov').hidden=true;ficha=null;document.body.style.overflow='';if(antes?.isConnected)antes.focus()}
 function abrir(id){
   const c=calc(C[id]);ficha=id;
-  const bloco=(e,i,f,d,op)=>`<div class="card"><h3>${e}ª experiência</h3><dl><dt>Início</dt><dd class="num">${brs(i)}</dd><dt>Último dia</dt><dd class="num"><b>${brs(f)}</b></dd></dl><label class="f">Decisão<select id="d-${e}" data-dec="dec${e}"><option value="">Ainda não decidido</option>${op.map(o=>`<option ${d===o?'selected':''}>${o}</option>`).join('')}</select></label></div>`;
+  const bloco=(e,i,f,d,op)=>`<div class="card"><h3>${e}ª experiência</h3><dl><dt>Início</dt><dd class="num">${brs(i)}</dd><dt>Último dia</dt><dd class="num"><b>${brs(f)}</b></dd></dl><label class="f">Decisão<select id="d-${e}" data-dec="dec${e}"><option value="">Ainda não decidido</option>${op.map(o=>`<option ${d===o?'selected':''}>${o}</option>`).join('')}</select></label>${campos2(c,e,'f')}</div>`;
   mostra(c.nome,`${esc([c.loja,c.funcao].filter(Boolean).join(' · '))} ${pill(c.fase,FC[c.fase])} ${c.dias!=null?esc(prazo(c.dias)):''}`,
   `${c.alerta?`<div class="card" style="border:2px solid var(--red)"><b>${c.venc?'Prazo vencido: registre a decisão.':c.e===1?'Decida se a experiência será prorrogada ou encerrada.':'Decida se o colaborador será efetivado ou encerrado.'}</b></div>`:''}
   <div class="exps">${bloco(1,c.inicio,c.fim1,c.dec1,['Prorrogar','Encerrar'])}${bloco(2,c.ini2,c.fim2,c.dec2,['Efetivar','Encerrar'])}</div>
@@ -256,7 +271,8 @@ const confirma=b=>{if(b.dataset.ok)return true;const t=b.textContent;b.dataset.o
 document.addEventListener('click',async e=>{const b=e.target.closest('button,tr[data-f]');if(!b)return;const d=b.dataset;
   if(d.v)ir(d.v);else if(d.k)lista(d.k);
   else if(d.va){if(await salvaC(d.va,{vaga:'aberta'}))toast('Vaga marcada como aberta.')}
-  else if(d.sd){if(await salvaC(d.id,{[d.sd]:d.val}))toast('Decisão registrada: '+d.val.toLowerCase()+'. Para mudar, abra a ficha.')}
+  else if(d.s2)salva2(d.s2,b);
+  else if(d.sd){if(await salvaC(d.id,{...rasc(d.id,+d.sd.slice(3)),[d.sd]:d.val}))toast('Decisão registrada: '+d.val.toLowerCase()+'. Para mudar, abra a ficha.');delete RA[d.id+'|'+d.sd.slice(3)]}
   else if(d.ec){const c=C[d.ec];fechar();edC=c.id;CF.forEach(k=>val('c-'+k,c[k]));modoC();ir('colab')}
   else if(d.dc){if(confirma(b)){const id=d.dc;if(await gravar([['colaboradores/'+id,null]])){if(edC===id)limparC();toast('Colaborador excluído.')}}}
   else if(d.f)abrir(d.f)});
@@ -288,3 +304,4 @@ let dia=hoje();setInterval(()=>{if(hoje()!==dia){dia=hoje();render()}},60000);
 </script>
 </body>
 </html>
+
