@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle de experiências CLT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f0f2f8,#121018);--card:light-dark(#fff,#1d1a26);--ink:light-dark(#221b33,#ece8f5);--mute:light-dark(#6b6480,#a39cb8);--line:light-dark(#e3e0ec,#2e2a3b);--pur:#6d3cac;--teal:#14758b;--aqua:light-dark(#1c93ae,#45b8d1);--vio:light-dark(#7a3fe0,#b794ff);--btn:#7a3fe0;--grn:light-dark(#18794f,#4cc493);--red:light-dark(#c23434,#f58282);--org:light-dark(#a35a10,#f0a85a);--soft:light-dark(#f6f3fd,#252033)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<script>window.BANCO='https://controle-de-experiencia-default-rtdb.firebaseio.com';</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* Ligação com o Firebase Realtime Database. A chave de acesso vem no link (depois do #) e não fica no site. */
+{
+let k=location.hash.slice(1);
+try{if(/^[0-9a-f]{32}$/.test(k))localStorage.setItem('exp-chave',k);else{k=localStorage.getItem('exp-chave')||'';if(k)history.replaceState(null,'','#'+k)}}catch(e){}
+const ok=/^[0-9a-f]{32}$/.test(k);
+if(!ok)document.addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-content:center;padding:24px;text-align:center';d.innerHTML='<h1>Abra pelo link completo</h1><p>O endereço está sem a chave de acesso. Peça o link completo a quem administra o sistema.</p>';document.body.append(d)});
+addEventListener('hashchange',()=>location.reload());
+let db=null;
+if(ok&&window.firebase&&window.BANCO){
+  firebase.initializeApp({databaseURL:window.BANCO});
+  const raiz=firebase.database().ref('experiencias/'+k);
+  db={collection:n=>({onSnapshot:(f,er)=>raiz.child(n).on('value',s=>{const v=s.val()||{};f({docs:Object.keys(v).map(id=>({id,data:()=>v[id]}))})},er)}),
+      doc:p=>({set:o=>raiz.child(p).set(o),delete:()=>raiz.child(p).remove()})};
+  let ja=false;firebase.database().ref('.info/connected').on('value',s=>{const e=document.getElementById('sync');if(s.val()){if(ja&&e)e.textContent='Dados sincronizados';ja=true}else if(ja&&e)e.textContent='Sem internet: reconectando…'});
+}
+window.claude={use:async()=>db};
+}
+</script>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.side{background:var(--pur);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{font:700 18px "Inter Tight",sans-serif;padding:4px 10px 18px}.brand small{display:block;font:500 13px Inter,sans-serif;opacity:.85}
+.nav{all:unset;cursor:pointer;padding:11px 12px;border-radius:9px;font-weight:500;display:flex;gap:10px;align-items:center;min-height:44px;box-sizing:border-box}
+.nav:hover{background:rgba(255,255,255,.12)}.nav.on{background:var(--teal)}.nav:focus-visible{outline:2px solid #fff}
+.nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+.nav.tm{border:1px solid rgba(255,255,255,.3);margin-top:auto}.foot{font-size:13px;opacity:.85;padding:4px 10px}
+main{padding:24px clamp(16px,3vw,36px) 48px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.top h1{font-size:clamp(24px,3vw,32px)}.top p{margin:6px 0 0;color:var(--mute)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:16px;min-height:44px;width:100%;color:var(--ink)}
+.filters input,.filters select{width:auto;max-width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--vio);outline-offset:1px}
+.btn{background:var(--btn);color:#fff;border:0;border-radius:9px;padding:0 18px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ib{background:var(--card);border:1px solid var(--line);border-radius:9px;width:44px;height:44px;cursor:pointer;font-size:20px;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.card h3{font-size:17px;margin-bottom:4px}.sub{color:var(--mute);font-size:13px;margin:0 0 12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.g{background:light-dark(#e3f5ec,#173a2b);color:var(--grn)}.r{background:light-dark(#fbe7e7,#3d1d1d);color:var(--red)}.o{background:light-dark(#fdf0e1,#3a2a17);color:var(--org)}.v{background:light-dark(#efe6fe,#2f2350);color:var(--vio)}.t{background:light-dark(#e1f2f6,#163038);color:light-dark(#0f6579,#6fcfe4)}.z{background:var(--soft);color:var(--mute)}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.brand{padding:4px 10px;flex:1 1 60%}.foot{flex:1 1 100%;order:9}.nav{flex:1 1 40%;padding:8px 12px}.nav.tm{margin:0;flex:0 0 auto;order:-1}.nav.tm span{display:none}.brand{order:-2}}
+</style>
+<div class="app">
+<aside class="side">
+  <div class="brand">Contacta <small>Experiências CLT</small></div>
+  <button class="nav on" data-v="painel"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel<span class="bdg" id="bdg" hidden></span></button>
+  <button class="nav" data-v="colab"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 8M22 21c0-3-1-5-4-6"/></svg>Colaboradores</button>
+  <button class="nav tm" id="tema" type="button" aria-label="Alternar tema claro e escuro"><svg viewBox="0 0 24 24"><path d="M20 14A8.500 8.500 0 0 1 10 4a8.500 8.500 0 1 0 10 10z"/></svg><span id="tema-t">Tema escuro</span></button>
+  <div class="foot" id="sync" role="status">Conectando…</div>
+</aside>
+<main>
+<div class="card" id="demo" hidden style="border-color:var(--org);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><b>Dados de exemplo.</b> Nada do que você fizer aqui será salvo.</span><button class="btn ghost" id="demo-x" type="button">Sair do exemplo</button></div>
+
+<section id="v-painel">
+<style>
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.kpi{margin:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:flex-start}.kpi:hover{border-color:var(--vio)}
+.kpi span{display:block;font-size:13px;color:var(--mute);font-weight:500}.kpi b{display:block;font:700 32px/1.2 "Inter Tight",sans-serif;margin:4px 0}
+.av{border:2px solid var(--red);padding-bottom:8px}.av h2{font-size:21px;color:var(--red);margin-bottom:8px}.av.ok{border:1px solid var(--line);padding-bottom:18px}.av.ok p{margin:0}
+.ar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:12px 0}.ar b{display:block;font-size:16px}.ar .ra button{min-height:44px;font-size:14px}
+.bdg{margin-left:auto;background:#fff;color:#a82424;border-radius:99px;padding:0 8px;font-size:13px;font-weight:700}
+.kpi.big{background:var(--pur);color:#fff;border-color:var(--pur)}.kpi.big span{color:#efe6fe}
+.tl{max-height:470px;overflow-y:auto}
+.trow{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 118px;gap:14px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 4px;text-align:left;cursor:pointer;min-height:56px}
+.trow:hover{background:var(--soft)}.trow b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trow small{font-size:13px;color:var(--mute);display:block}
+.trk{position:relative;height:16px;background:var(--soft);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.trk i{position:absolute;inset:0 auto 0 0}.trk::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.scale{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 118px;gap:14px;padding:0 4px 6px;font-size:13px;color:var(--mute)}.scale div{display:flex;justify-content:space-around}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;color:var(--mute);font-weight:600;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line)}tbody tr.cl{cursor:pointer}tbody tr.cl:hover{background:var(--soft)}
+.empty{color:var(--mute);text-align:center;padding:28px 10px}
+.ra{display:flex;gap:6px;flex-wrap:wrap}.ra button{background:none;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 11px;cursor:pointer;font-size:13px;white-space:nowrap}.ra .del{color:var(--red)}
+#vazio{text-align:center;padding:48px 20px}#vazio h2{font-size:26px}#vazio p{max-width:52ch;margin:10px auto 20px;color:var(--mute)}#vazio .ra{justify-content:center}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.big{grid-column:span 2;order:-1}}
+@media(max-width:560px){.trow,.scale{grid-template-columns:minmax(0,1fr) 112px}.trow .trk{grid-column:1/3;grid-row:2}.scale{display:none}}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.500em}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.500em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<div class="top"><div><h1>Acompanhamento das experiências CLT</h1><p>Duas experiências de 30 dias corridos, com aviso 7 dias antes do vencimento.</p></div>
+  <div class="filters"><label class="f">Loja<select id="f-loja"></select></label></div></div>
+<div class="card" id="vazio" hidden><h2>Cadastre o primeiro colaborador</h2><p>Informe a data de início e o sistema calcula o fim da 1ª e da 2ª experiência. Se preferir, veja antes como o painel fica preenchido.</p><div class="ra"><button class="btn" id="vz-novo" type="button" style="color:#fff;background:var(--btn);font-size:15px;min-height:44px">Cadastrar colaborador</button><button id="vz-demo" type="button" style="min-height:44px;font-size:15px">Ver com dados de exemplo</button></div></div>
+<div id="cheio">
+<div id="aviso"></div>
+<div class="kpis" id="kpis"></div>
+  <div class="card"><h3>Quem vence primeiro</h3><p class="sub">Dias já cumpridos dos 60. Em vermelho, quem vence em até 7 dias.</p>
+    <div class="scale"><span></span><div><span>1ª experiência</span><span>2ª experiência</span></div><span></span></div><div class="tl" id="tl"></div></div>
+<div class="card"><h3>Possíveis aberturas de vaga</h3><p class="sub">Colaboradores com encerramento decidido ou saída antecipada. A previsão é o dia seguinte ao último dia do contrato.</p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Motivo</th><th>Vaga prevista</th><th>Ação</th></tr></thead><tbody id="tb-v"></tbody></table></div></div>
+</div>
+</section>
+
+<section id="v-colab" hidden>
+<style>
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.w2{grid-column:span 2}.w4{grid-column:1/-1}
+.act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}.prev{background:var(--soft);border-radius:10px;padding:11px 14px;margin-top:12px;font-size:14px}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin:22px 0 10px}.bar2 h2{font-size:19px}
+.err{color:var(--red);font-size:14px;font-weight:500}
+@media(max-width:820px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:430px){.form{grid-template-columns:minmax(0,1fr)}.w2{grid-column:auto}}
+</style>
+<div class="top"><div><h1>Colaboradores em experiência</h1></div></div>
+<div class="card"><h3 id="c-t">Novo colaborador</h3><form id="cf" novalidate>
+  <div class="form">
+    <label class="f w2">Nome do colaborador<input id="c-nome" autocomplete="off"></label>
+    <label class="f">Loja<input id="c-loja" list="lojas" autocomplete="off"></label>
+    <label class="f">Data de início<input type="date" id="c-inicio"></label>
+    <label class="f">Função (opcional)<input id="c-funcao" autocomplete="off"></label>
+    <label class="f">Saída antecipada (último dia)<input type="date" id="c-saida"></label>
+    <label class="f w2">Observações (opcional)<input id="c-obs" autocomplete="off"></label>
+  </div><datalist id="lojas"></datalist>
+  <div class="prev" id="c-prev">Informe a data de início para ver as datas das experiências.</div>
+  <div class="act"><button class="btn" id="c-b">Cadastrar</button><button class="btn ghost" id="c-c" type="button" hidden>Cancelar edição</button><span class="err" id="c-e" role="alert"></span></div>
+</form></div>
+<div class="bar2"><h2 id="c-n"></h2><div class="filters"><input id="c-busca" placeholder="Buscar nome ou loja" aria-label="Buscar nome ou loja"><select id="c-fase" aria-label="Filtrar fase"><option value="">Todas as fases</option><option>A iniciar</option><option>1ª experiência</option><option>2ª experiência</option><option>Prazo vencido</option><option>Efetivado</option><option>Encerrado</option></select></div></div>
+<div class="card scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Início</th><th>Fim da 1ª</th><th>Fim da 2ª</th><th>Fase</th><th>Vence em</th><th>Possível vaga</th></tr></thead><tbody id="tb-c"></tbody></table></div>
+</section>
+
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:var(--bg);z-index:40;overflow:auto;padding:22px clamp(16px,4vw,48px) 48px}
+.ov>div{max-width:1100px;margin:auto}.hd{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}.hd h2{font-size:27px}
+.exps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.exps .big{font:700 34px "Inter Tight",sans-serif}
+.exps dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 14px;font-size:14px}.exps dt{color:var(--mute)}.exps dd{margin:0}
+@media(max-width:700px){.exps{grid-template-columns:minmax(0,1fr)}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:50;font-size:14px;max-width:90vw}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ov-t" hidden><div><div class="hd"><div><h2 id="ov-t"></h2><p class="sub" id="ov-s" style="font-size:15px;margin:6px 0 0"></p></div><button class="ib" id="ov-x" aria-label="Fechar">×</button></div><div id="ov-b"></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+const ob=new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.colSpan>1?'':c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''});ob.observe(document,{childList:true,subtree:true});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hoje=()=>iso(new Date());
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const dif=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
+const br=s=>s?String(s).split('-').reverse().join('/'):'–';
+const brs=s=>s?br(s)+' ('+['dom','seg','ter','qua','qui','sex','sáb'][pd(s).getDay()]+')':'–';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let C={},real={C:{}},db=null,demo=false,pronto=false,view='painel',edC=null,ficha=null;
+
+/* Regras */
+const DUR=30,AVISO=7;
+function calc(c){
+  const t=hoje(),fim1=add(c.inicio,DUR-1),ini2=add(c.inicio,DUR),fim2=add(c.inicio,DUR*2-1);
+  const fase=c.saida&&t>c.saida?'Encerrado':c.dec1==='Encerrar'&&t>fim1?'Encerrado':c.dec2==='Efetivar'&&!c.saida?'Efetivado':t<c.inicio?'A iniciar':t<=fim1?'1ª experiência':t<=fim2?'2ª experiência':c.dec2==='Encerrar'?'Encerrado':'Prazo vencido';
+  const ativo=fase==='1ª experiência'||fase==='2ª experiência',e=fase==='1ª experiência'?1:2;
+  const encerra=!!c.saida||c.dec1==='Encerrar'||c.dec2==='Encerrar';
+  const ultimo=c.saida||(c.dec1==='Encerrar'||(e===1&&c.dec2!=='Encerrar')?fim1:fim2);
+  const alvo=encerra?ultimo:e===1?fim1:fim2,dias=ativo?dif(alvo,t):null;
+  const vaga=c.vaga==='aberta'?['Vaga já aberta','t']:c.vaga==='nao'?['Sem reposição','z']:encerra?['Abrir vaga','r']:fase==='Efetivado'?['Sem vaga','g']:['Sem previsão','z'];
+  const poss=vaga[0]==='Abrir vaga',prev=poss?add(ultimo,1):null;
+  const dec=e===1?c.dec1:c.dec2,venc=fase==='Prazo vencido',alerta=venc||ativo&&!encerra&&!dec&&dias<=AVISO;
+  const motivo=c.saida?'Saída antecipada':c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
+  return{...c,fim1,ini2,fim2,fase,ativo,e,encerra,alvo,dias,vaga0:c.vaga||'',vaga,poss,prev,venc,alerta,motivo,dia:Math.max(0,Math.min(60,dif(t,c.inicio)+1))}}
+const todos=()=>Object.values(C).filter(c=>c.inicio).map(calc);
+const FC={'A iniciar':'z','1ª experiência':'v','2ª experiência':'t','Prazo vencido':'r','Efetivado':'g','Encerrado':'z'};
+const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
+const prazo=d=>d===0?'vence hoje':d===1?'vence amanhã':'vence em '+d+' dias';
+
+/* Dados */
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4200)}
+async function gravar(ops){
+  if(!demo&&!db){toast('Sem conexão com o banco de dados. Abra o sistema pelo link dele e tente de novo.');return false}
+  if(!demo){try{for(const[p,o]of ops){const ref=db.doc(p);await Promise.race([o?ref.set(o):ref.delete(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),20000))])}}
+    catch(e){console.error(e);toast(e?.code==='timeout'?'O sistema não respondeu. Abra pelo link dele, fora do chat, e tente de novo.':e?.code==='quota_exceeded'?'Limite de armazenamento atingido.':'Não foi possível salvar. Confira se você tem permissão para editar.');return false}}
+  for(const[p,o]of ops){const id=p.split('/')[1];if(o)C[id]={...o,id};else delete C[id]}
+  render();return true}
+const limpa=({id,...o})=>JSON.parse(JSON.stringify(o));
+const salvaC=(id,mud)=>gravar([['colaboradores/'+id,{...limpa(C[id]||{}),...mud}]]);
+function exemplo(){
+  const t=hoje();C={};
+  [['e1','Exemplo Ana','Loja Centro',-23],['e2','Exemplo Bruno','Loja Norte',-26],['e3','Exemplo Caio','Loja Centro',-44,{dec1:'Prorrogar'}],['e4','Exemplo Davi','Loja Sul',-56,{dec1:'Prorrogar',dec2:'Encerrar'}],['e5','Exemplo Elisa','Loja Norte',-9],['e6','Exemplo Fábio','Loja Sul',-75,{dec1:'Prorrogar',dec2:'Efetivar'}]].forEach(([id,nome,loja,d,x])=>C[id]={id,nome,loja,inicio:add(t,d),...x})}
+function setDemo(on){demo=on;if(on)exemplo();else C={...real.C};limparC();$('#ov').hidden=true;ficha=null;render()}
+
+/* Telas */
+function render(){
+  $('#demo').style.display=demo?'flex':'none';$('#demo').hidden=!demo;
+  const T=todos(),lojas=[...new Set(T.map(c=>c.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),fl=$('#f-loja').value;
+  $('#f-loja').innerHTML='<option value="">Todas as lojas</option>'+lojas.map(l=>`<option>${esc(l)}</option>`).join('');$('#f-loja').value=lojas.includes(fl)?fl:'';
+  $('#lojas').innerHTML=lojas.map(l=>`<option value="${esc(l)}">`).join('');
+  $('#vazio').hidden=!pronto||!!T.length;$('#cheio').hidden=!T.length;
+  painel(T.filter(c=>!$('#f-loja').value||c.loja===$('#f-loja').value));tabC(T);if(ficha&&C[ficha])abrir(ficha);else if(ficha)fechar()}
+let G={};
+function painel(T){
+  const at=T.filter(c=>c.ativo),L=T.filter(c=>c.poss).sort((a,b)=>a.prev.localeCompare(b.prev));
+  const al=T.filter(c=>c.alerta).sort((a,b)=>(a.dias??-1)-(b.dias??-1));
+  $('#bdg').hidden=!al.length;$('#bdg').textContent=al.length;
+  $('#aviso').innerHTML=al.length?`<div class="card av"><h2>${al.length===1?'1 experiência precisa de decisão':al.length+' experiências precisam de decisão'}</h2>${al.map(c=>`<div class="ar"><span><b>${esc(c.nome)}</b>${esc(c.loja)} · ${c.venc?'2ª experiência venceu em ':c.e+'ª experiência '+prazo(c.dias)+', '}<span class="num">${brs(c.alvo)}</span></span><span class="ra">${(c.e===1&&!c.venc?[['dec1','Prorrogar']]:[['dec2','Efetivar']]).concat([[c.e===1&&!c.venc?'dec1':'dec2','Encerrar']]).map(([k,v])=>`<button type="button" data-sd="${k}" data-id="${esc(c.id)}" data-val="${v}">${v}</button>`).join('')}<button type="button" data-f="${esc(c.id)}">Ver ficha</button></span></div>`).join('')}</div>`:(()=>{const n=at.filter(c=>c.dias>=0).sort((a,b)=>a.dias-b.dias)[0];return n?`<div class="card av ok"><p><b>Nenhuma decisão pendente.</b> A experiência mais próxima do fim é a de ${esc(n.nome)}: ${prazo(n.dias)}, ${brs(n.alvo)}.</p></div>`:''})();
+  G={exp:['Em experiência',at,'nas duas etapas'],e1:['Na 1ª experiência',at.filter(c=>c.e===1),'primeiros 30 dias'],e2:['Na 2ª experiência',at.filter(c=>c.e===2),'do 31º ao 60º dia'],venc:['Vencem em até 7 dias',at.filter(c=>c.dias<=AVISO),'com ou sem decisão'],vaga:['Possíveis vagas',L,'encerramentos sem vaga aberta']};
+  $('#kpis').innerHTML=Object.entries(G).map(([k,[t,l,s]])=>`<button type="button" class="card kpi ${k==='vaga'?'big':''}" data-k="${k}"><span>${t}</span><b class="num">${l.length}</b><span>${s}</span></button>`).join('');
+  const ord=T.filter(c=>c.ativo||c.fase==='Prazo vencido').sort((a,b)=>(a.dias??-1)-(b.dias??-1));
+  $('#tl').innerHTML=ord.map(c=>`<button type="button" class="trow" data-f="${esc(c.id)}"><span><b>${esc(c.nome)}</b><small>${esc(c.loja)}</small></span><span class="trk"><i style="width:${c.dia/60*100}%;background:${c.dias==null||c.dias<=AVISO?'var(--red)':c.e===1?'var(--vio)':'var(--aqua)'}"></i></span><span><b class="num" style="${c.dias==null||c.dias<=AVISO?'color:var(--red)':''}">${c.dias==null?'Vencido':c.dias===0?'Hoje':c.dias===1?'Amanhã':c.dias+' dias'}</b><small class="num">${br(c.alvo)}</small></span></button>`).join('')||'<p class="empty">Ninguém em experiência nesta seleção.</p>';
+  $('#tb-v').innerHTML=L.map(c=>`<tr class="cl" data-f="${esc(c.id)}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.loja)}</td><td>${pill(c.motivo,'r')}</td><td class="num">${br(c.prev)}</td><td><div class="ra"><button type="button" data-va="${esc(c.id)}">Marcar vaga aberta</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhuma vaga prevista.</td></tr>'}
+const linhasC=l=>l.map(c=>`<tr class="cl" data-f="${esc(c.id)}"><td><button type="button" data-f="${esc(c.id)}" style="all:unset;cursor:pointer;font-weight:600">${esc(c.nome)}</button></td><td>${esc(c.loja)}</td><td class="num">${br(c.inicio)}</td><td class="num">${br(c.fim1)}</td><td class="num">${br(c.fim2)}</td><td>${pill(c.fase,FC[c.fase])}</td><td class="num" style="${c.alerta?'color:var(--red);font-weight:600':''}">${c.venc?'Vencido':c.dias==null?'–':c.dias===0?'Hoje':c.dias+(c.dias===1?' dia':' dias')}</td><td>${pill(...c.vaga)}</td></tr>`).join('');
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function tabC(T){const q=norm($('#c-busca').value),f=$('#c-fase').value,l=T.filter(c=>(!q||norm(c.nome+' '+c.loja).includes(q))&&(!f||c.fase===f)).sort((a,b)=>b.inicio.localeCompare(a.inicio));
+  $('#c-n').textContent=l.length+(l.length===1?' colaborador':' colaboradores');$('#tb-c').innerHTML=linhasC(l)||'<tr><td colspan="8" class="empty">Nenhum colaborador encontrado.</td></tr>'}
+/* Ficha */
+let antes=null;
+function mostra(t,s,h){if($('#ov').hidden)antes=document.activeElement;$('#ov-t').textContent=t;$('#ov-s').innerHTML=s;$('#ov-b').innerHTML=h;const novo=$('#ov').hidden;$('#ov').hidden=false;document.body.style.overflow='hidden';if(novo)$('#ov-x').focus()}
+function fechar(){$('#ov').hidden=true;ficha=null;document.body.style.overflow='';if(antes?.isConnected)antes.focus()}
+function abrir(id){
+  const c=calc(C[id]);ficha=id;
+  const bloco=(e,i,f,d,op)=>`<div class="card"><h3>${e}ª experiência</h3><dl><dt>Início</dt><dd class="num">${brs(i)}</dd><dt>Último dia</dt><dd class="num"><b>${brs(f)}</b></dd></dl><label class="f">Decisão<select id="d-${e}" data-dec="dec${e}"><option value="">Ainda não decidido</option>${op.map(o=>`<option ${d===o?'selected':''}>${o}</option>`).join('')}</select></label></div>`;
+  mostra(c.nome,`${esc([c.loja,c.funcao].filter(Boolean).join(' · '))} ${pill(c.fase,FC[c.fase])} ${c.dias!=null?esc(prazo(c.dias)):''}`,
+  `${c.alerta?`<div class="card" style="border:2px solid var(--red)"><b>${c.venc?'Prazo vencido: registre a decisão.':c.e===1?'Decida se a experiência será prorrogada ou encerrada.':'Decida se o colaborador será efetivado ou encerrado.'}</b></div>`:''}
+  <div class="exps">${bloco(1,c.inicio,c.fim1,c.dec1,['Prorrogar','Encerrar'])}${bloco(2,c.ini2,c.fim2,c.dec2,['Efetivar','Encerrar'])}</div>
+  <div class="card"><div class="exps" style="align-items:end"><div><h3>Possível vaga</h3><p style="margin:8px 0 0">${pill(...c.vaga)} ${c.prev?'Prevista para <b class="num">'+brs(c.prev)+'</b>. '+esc(c.motivo)+'.':''}${c.saida?' Último dia: '+brs(c.saida)+'.':''}</p></div><label class="f">Situação da vaga<select id="d-vaga" data-dec="vaga"><option value="">Seguir o cálculo</option><option value="aberta" ${c.vaga0==='aberta'?'selected':''}>Vaga já aberta</option><option value="nao" ${c.vaga0==='nao'?'selected':''}>Não repor</option></select></label></div>${c.obs?`<p style="margin:14px 0 0"><b>Observações:</b> ${esc(c.obs)}</p>`:''}</div>
+  <div class="ra"><button type="button" data-ec="${esc(id)}" style="min-height:44px">Editar cadastro</button><button type="button" class="del" data-dc="${esc(id)}" style="min-height:44px">Excluir colaborador</button></div>`)}
+const lista=k=>{ficha=null;const[t,l]=G[k];mostra(t,l.length+(l.length===1?' colaborador':' colaboradores'),`<div class="card scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Início</th><th>Fim da 1ª</th><th>Fim da 2ª</th><th>Fase</th><th>Vence em</th><th>Possível vaga</th></tr></thead><tbody>${linhasC(l)||'<tr><td colspan="8" class="empty">Ninguém nesta situação.</td></tr>'}</tbody></table></div>`)};
+
+/* Formulários */
+function ir(v){view=v;['painel','colab'].forEach(x=>$('#v-'+x).hidden=x!==v);$$('.nav[data-v]').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.toggleAttribute('aria-current',b.dataset.v===v)});scrollTo(0,0)}
+const val=(i,v)=>v===undefined?$('#'+i).value.trim():$('#'+i).value=v??'';
+const CF=['nome','loja','inicio','funcao','saida','obs'];
+function modoC(){$('#c-t').textContent=edC?'Editar colaborador':'Novo colaborador';$('#c-b').textContent=edC?'Salvar alterações':'Cadastrar';$('#c-c').hidden=!edC;prevC()}
+function limparC(){edC=null;CF.forEach(k=>val('c-'+k,''));$('#c-e').textContent='';modoC()}
+function prevC(){const i=val('c-inicio');$('#c-prev').innerHTML=i&&i>'2000'?`1ª experiência: <b class="num">${br(i)} a ${brs(add(i,29))}</b><br>2ª experiência: <b class="num">${br(add(i,30))} a ${brs(add(i,59))}</b>`:'Informe a data de início para ver as datas das experiências.'}
+$('#c-inicio').oninput=prevC;$('#c-c').onclick=limparC;
+$('#cf').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(CF.map(k=>[k,val('c-'+k)]));
+  const er=!o.nome?'Informe o nome.':!o.loja?'Informe a loja.':!o.inicio||o.inicio<'2000'?'Informe a data de início.':o.saida&&o.saida<o.inicio?'A saída não pode ser antes do início.':Object.values(C).some(c=>c.id!==edC&&norm(c.nome)===norm(o.nome)&&c.inicio===o.inicio)?'Este colaborador já está cadastrado com a mesma data de início.':'';
+  $('#c-e').textContent=er;if(er)return;$('#c-b').disabled=true;const ed=edC,ok=await salvaC(ed||uid(),o);$('#c-b').disabled=false;if(ok){limparC();toast(ed?'Cadastro atualizado.':'Colaborador cadastrado.')}};
+/* Eventos */
+const confirma=b=>{if(b.dataset.ok)return true;const t=b.textContent;b.dataset.ok=1;b.textContent='Confirmar exclusão';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=t}},4000);return false};
+document.addEventListener('click',async e=>{const b=e.target.closest('button,tr[data-f]');if(!b)return;const d=b.dataset;
+  if(d.v)ir(d.v);else if(d.k)lista(d.k);
+  else if(d.va){if(await salvaC(d.va,{vaga:'aberta'}))toast('Vaga marcada como aberta.')}
+  else if(d.sd){if(await salvaC(d.id,{[d.sd]:d.val}))toast('Decisão registrada: '+d.val.toLowerCase()+'. Para mudar, abra a ficha.')}
+  else if(d.ec){const c=C[d.ec];fechar();edC=c.id;CF.forEach(k=>val('c-'+k,c[k]));modoC();ir('colab')}
+  else if(d.dc){if(confirma(b)){const id=d.dc;if(await gravar([['colaboradores/'+id,null]])){if(edC===id)limparC();toast('Colaborador excluído.')}}}
+  else if(d.f)abrir(d.f)});
+$('#ov-b').addEventListener('change',async e=>{const k=e.target.dataset.dec;if(!k||!ficha)return;const id=ficha,v=e.target.value;if(await salvaC(id,{[k]:v}))toast('Salvo.');else if(ficha)abrir(id)});
+$('#ov-x').onclick=fechar;addEventListener('keydown',e=>{if($('#ov').hidden)return;if(e.key==='Escape')fechar();if(e.key==='Tab'){const f=[...$('#ov').querySelectorAll('button,select')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}});
+$('#f-loja').onchange=render;$('#c-busca').oninput=$('#c-fase').onchange=()=>tabC(todos());
+$('#vz-novo').onclick=()=>{ir('colab');$('#c-nome').focus()};$('#vz-demo').onclick=()=>setDemo(true);$('#demo-x').onclick=()=>setDemo(false);
+const R=document.documentElement,escuro=()=>R.dataset.theme?R.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches,rot=()=>$('#tema-t').textContent=escuro()?'Tema claro':'Tema escuro';
+try{const t=localStorage.getItem('exp-tema');if(t)R.dataset.theme=t}catch(e){}rot();
+$('#tema').onclick=()=>{R.dataset.theme=escuro()?'light':'dark';try{localStorage.setItem('exp-tema',R.dataset.theme)}catch(e){}rot()};
+
+/* Início */
+const campos=()=>$$('#cf input').map(e=>[e.id,e.value]);
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({view,edC,f:campos()}));
+function start(s){if(!s?.f)return;s.f.forEach(([i,v])=>{const e=document.getElementById(i);if(e){e.value=v}});edC=s.edC;modoC();ir(s.view==='colab'?'colab':'painel')}
+limparC();render();
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+let dia=hoje();setInterval(()=>{if(hoje()!==dia){dia=hoje();render()}},60000);
+(async()=>{
+  const falha=t=>{$('#sync').textContent=t;pronto=true;render()};
+  try{db=window.claude?.use?await claude.use('db'):null}catch(e){console.error(e)}
+  if(!db)return falha('Sem conexão: nada será salvo');
+  const tm=setTimeout(()=>{if(!pronto)$('#sync').textContent='Demorando para carregar…'},10000);
+  const er=e=>{console.error(e);clearTimeout(tm);$('#sync').textContent='Erro ao carregar os dados'};
+  db.collection('colaboradores').onSnapshot(s=>{clearTimeout(tm);real.C=Object.fromEntries(s.docs.map(d=>[d.id,{...d.data(),id:d.id}]));pronto=true;$('#sync').textContent='Dados sincronizados';if(!demo){C={...real.C};render()}},er)
+})();
+}
+</script>
+</body>
+</html>
