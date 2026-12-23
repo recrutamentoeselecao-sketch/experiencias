@@ -114,7 +114,7 @@ td{padding:10px;border-bottom:1px solid var(--line)}tbody tr.cl{cursor:pointer}t
 <div class="kpis" id="kpis"></div>
   <div class="card"><h3>Quem vence primeiro</h3><p class="sub">Dias já cumpridos dos 60. Em vermelho, quem vence em até 7 dias.</p>
     <div class="scale"><span></span><div><span>1ª experiência</span><span>2ª experiência</span></div><span></span></div><div class="tl" id="tl"></div></div>
-<div class="card"><h3>Possíveis aberturas de vaga</h3><p class="sub">Colaboradores com encerramento decidido, saída antecipada ou possível desligamento. A previsão é o dia seguinte ao último dia do contrato.</p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Motivo</th><th>Vaga prevista</th><th>Ação</th></tr></thead><tbody id="tb-v"></tbody></table></div></div>
+<div class="card"><h3>Possíveis aberturas de vaga</h3><p class="sub">Colaboradores com encerramento decidido, desligamento na experiência, saída antecipada ou possível desligamento. A previsão é o dia seguinte ao último dia do contrato.</p><div class="scroll"><table class="stack"><thead><tr><th>Colaborador</th><th>Loja</th><th>Motivo</th><th>Vaga prevista</th><th>Ação</th></tr></thead><tbody id="tb-v"></tbody></table></div></div>
 </div>
 </section>
 
@@ -133,7 +133,7 @@ td{padding:10px;border-bottom:1px solid var(--line)}tbody tr.cl{cursor:pointer}t
     <label class="f">Loja<input id="c-loja" list="lojas" autocomplete="off"></label>
     <label class="f">Data de início<input type="date" id="c-inicio"></label>
     <label class="f">Função (opcional)<input id="c-funcao" autocomplete="off"></label>
-    <label class="f">Saída antecipada (último dia)<input type="date" id="c-saida"></label>
+    <label class="f"><span id="c-saida-l">Saída antecipada (último dia)</span><input type="date" id="c-saida"></label>
     <label class="f w2">Observações (opcional)<input id="c-obs" autocomplete="off"></label>
   </div><datalist id="lojas"></datalist>
   <div class="prev" id="c-prev">Informe a data de início para ver as datas das experiências.</div>
@@ -184,6 +184,8 @@ let C={},real={C:{}},db=null,demo=false,pronto=false,view='painel',edC=null,fich
 
 /* Regras */
 const DUR=30,AVISO=7;
+/* Saída no último dia da 1ª ou da 2ª experiência é desligamento na experiência; em outro dia, saída antecipada */
+const tipoSaida=(sd,i)=>sd===add(i,DUR-1)||sd===add(i,DUR*2-1)?'Desligamento na experiência':'Saída antecipada';
 function calc(c){
   const t=hoje(),fim1=add(c.inicio,DUR-1),ini2=add(c.inicio,DUR),fim2=add(c.inicio,DUR*2-1);
   const fase=c.saida&&t>c.saida?'Encerrado':c.dec1==='Encerrar'&&t>fim1?'Encerrado':c.dec2==='Efetivar'&&!c.saida?'Efetivado':t<c.inicio?'A iniciar':t<=fim1?'1ª experiência':t<=fim2?'2ª experiência':c.dec2==='Encerrar'?'Encerrado':'Prazo vencido';
@@ -195,9 +197,9 @@ function calc(c){
   const vaga=c.vaga==='aberta'?['Vaga já aberta','t']:c.vaga==='nao'?['Sem reposição','z']:encerra?['Abrir vaga','r']:fase==='Efetivado'?['Sem vaga','g']:pdSim?['Possível desligamento','o']:['Sem previsão','z'];
   const poss=vaga[0]==='Abrir vaga'||vaga[0]==='Possível desligamento',prev=poss||(c.vaga==='aberta'&&(encerra||pdSim))?add(ultimo,1):null;
   const dec=e===1?c.dec1:c.dec2,venc=fase==='Prazo vencido',alerta=venc||ativo&&!encerra&&!dec&&dias<=AVISO;
-  const just=c['just'+(encerra?(c.dec1==='Encerrar'?1:2):ea)]||'';
+  const just=c['just'+(c.saida?(c.saida<=fim1?1:2):encerra?(c.dec1==='Encerrar'?1:2):ea)]||'';
   const tipo=c.vaga==='nao'?'':c.vaga==='aberta'?'aberta':encerra?'abrir':pdSim?'pode':'';
-  const motivo=!encerra?(pdSim?'Possível desligamento':'Aberta sem desligamento informado'):c.saida?'Saída antecipada':c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
+  const motivo=!encerra?(pdSim?'Possível desligamento':'Aberta sem desligamento informado'):c.saida?tipoSaida(c.saida,c.inicio):c.dec1==='Encerrar'?'Encerrar na 1ª experiência':'Encerrar na 2ª experiência';
   return{...c,fim1,ini2,fim2,fase,ativo,e,encerra,alvo,dias,vaga0:c.vaga||'',vaga,poss,prev,just,tipo,ea,venc,alerta,motivo,dia:Math.max(0,Math.min(60,dif(t,c.inicio)+1))}}
 const todos=()=>Object.values(C).filter(c=>c.inicio).map(calc);
 const FC={'A iniciar':'z','1ª experiência':'v','2ª experiência':'t','Prazo vencido':'r','Efetivado':'g','Encerrado':'z'};
@@ -255,7 +257,7 @@ function tabC(T){const q=norm($('#c-busca').value),f=$('#c-fase').value,l=T.filt
   $('#c-n').textContent=l.length+(l.length===1?' colaborador':' colaboradores');$('#tb-c').innerHTML=linhasC(l)||'<tr><td colspan="8" class="empty">Nenhum colaborador encontrado.</td></tr>'}
 /* Aba Possíveis vagas */
 let vf='';
-const VT={pode:['Podem abrir','possível desligamento, sem decisão','Vaga pode abrir','o'],abrir:['Para abrir','encerramento decidido ou saída antecipada','Abrir vaga','r'],aberta:['Já abertas','marcadas pela equipe','Vaga já aberta','t']};
+const VT={pode:['Podem abrir','possível desligamento, sem decisão','Vaga pode abrir','o'],abrir:['Para abrir','encerramento, desligamento ou saída antecipada','Abrir vaga','r'],aberta:['Já abertas','marcadas pela equipe','Vaga já aberta','t']};
 const quando=d=>{const n=dif(d,hoje());return n<0?'já passou':n===0?'hoje':n===1?'amanhã':'em '+n+' dias'};
 function tabV(T){
   const V=T.filter(c=>c.tipo),lojas=[...new Set(V.map(c=>c.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b)),fl=$('#g-loja').value;
@@ -287,8 +289,8 @@ const val=(i,v)=>v===undefined?$('#'+i).value.trim():$('#'+i).value=v??'';
 const CF=['nome','loja','inicio','funcao','saida','obs'];
 function modoC(){$('#c-t').textContent=edC?'Editar colaborador':'Novo colaborador';$('#c-b').textContent=edC?'Salvar alterações':'Cadastrar';$('#c-c').hidden=!edC;prevC()}
 function limparC(){edC=null;CF.forEach(k=>val('c-'+k,''));$('#c-e').textContent='';modoC()}
-function prevC(){const i=val('c-inicio');$('#c-prev').innerHTML=i&&i>'2000'?`1ª experiência: <b class="num">${br(i)} a ${brs(add(i,29))}</b><br>2ª experiência: <b class="num">${br(add(i,30))} a ${brs(add(i,59))}</b>`:'Informe a data de início para ver as datas das experiências.'}
-$('#c-inicio').oninput=prevC;$('#c-c').onclick=limparC;
+function prevC(){const i=val('c-inicio'),sd=val('c-saida');$('#c-saida-l').textContent=(i>'2000'&&sd?tipoSaida(sd,i):'Saída antecipada')+' (último dia)';$('#c-prev').innerHTML=i&&i>'2000'?`1ª experiência: <b class="num">${br(i)} a ${brs(add(i,29))}</b><br>2ª experiência: <b class="num">${br(add(i,30))} a ${brs(add(i,59))}</b>`:'Informe a data de início para ver as datas das experiências.'}
+$('#c-inicio').oninput=$('#c-saida').oninput=prevC;$('#c-c').onclick=limparC;
 $('#cf').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(CF.map(k=>[k,val('c-'+k)]));
   const er=!o.nome?'Informe o nome.':!o.loja?'Informe a loja.':!o.inicio||o.inicio<'2000'?'Informe a data de início.':o.saida&&o.saida<o.inicio?'A saída não pode ser antes do início.':Object.values(C).some(c=>c.id!==edC&&norm(c.nome)===norm(o.nome)&&c.inicio===o.inicio)?'Este colaborador já está cadastrado com a mesma data de início.':'';
   $('#c-e').textContent=er;if(er)return;$('#c-b').disabled=true;const ed=edC,ok=await salvaC(ed||uid(),o);$('#c-b').disabled=false;if(ok){limparC();toast(ed?'Cadastro atualizado.':'Colaborador cadastrado.')}};
